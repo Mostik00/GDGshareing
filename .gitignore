@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+publish/
+
+# Generated executables and symbols
+*.exe
+*.dll
+*.pdb
+
+# Student content can be large or sensitive; distribute it separately.
+/share/*
+!/share/.gitkeep
+
+# Large local archives and partial downloads
+*.rar
+*.ova
+*.fdmdownload
