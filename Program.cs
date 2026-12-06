@@ -8,8 +8,28 @@ var baseFolder = AppContext.BaseDirectory;
 var shareFolder = Path.Combine(baseFolder, "share");
 Directory.CreateDirectory(shareFolder);
 const int port = 8080;
-var address = GetLanAddress();
-var listener = new TcpListener(IPAddress.Any, port);
+var interfaces = GetNetworkInterfaces();
+if (interfaces.Length == 0)
+{
+    Console.Error.WriteLine("No active network interface with an IPv4 address was found.");
+    Console.ReadKey();
+    return;
+}
+
+Console.WriteLine("Choose the network interface students will use:");
+for (var i = 0; i < interfaces.Length; i++)
+    Console.WriteLine($"{i + 1}. {interfaces[i].Name} — {interfaces[i].Address}");
+Console.Write($"Selection (1-{interfaces.Length}): ");
+var selection = Console.ReadLine();
+if (!int.TryParse(selection, out var selected) || selected < 1 || selected > interfaces.Length)
+{
+    Console.Error.WriteLine("Invalid selection. Sharing cancelled.");
+    return;
+}
+
+var chosen = interfaces[selected - 1];
+var address = chosen.Address;
+var listener = new TcpListener(IPAddress.Parse(address), port);
 try { listener.Start(512); }
 catch (SocketException ex)
 {
@@ -21,6 +41,7 @@ catch (SocketException ex)
 
 var url = $"http://{address}:{port}/";
 Console.WriteLine("GDG Folder Share is running");
+Console.WriteLine($"Network: {chosen.Name}");
 Console.WriteLine($"Students connect to: {url}");
 Console.WriteLine($"Serving files from: {shareFolder}");
 if (!GetSharedFiles(shareFolder).Any()) Console.WriteLine("The share folder is empty. Copy files into it to make them available.");
@@ -160,12 +181,17 @@ static async Task SendError(NetworkStream stream, int status, string reason)
     try { await WriteHeaders(stream, status, reason, "text/plain; charset=utf-8", 0, false); } catch { }
 }
 
-static string GetLanAddress()
+static (string Name, string Address)[] GetNetworkInterfaces()
 {
-    foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up))
-    foreach (var address in adapter.GetIPProperties().UnicastAddresses.Select(u => u.Address))
-        if (address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address) && !address.ToString().StartsWith("169.254.")) return address.ToString();
-    return "127.0.0.1";
+    return NetworkInterface.GetAllNetworkInterfaces()
+        .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+        .SelectMany(n => n.GetIPProperties().UnicastAddresses
+            .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork
+                     && !IPAddress.IsLoopback(u.Address)
+                     && !u.Address.ToString().StartsWith("169.254."))
+            .Select(u => (Name: $"{n.Name} ({n.NetworkInterfaceType})", Address: u.Address.ToString())))
+        .DistinctBy(x => x.Address)
+        .ToArray();
 }
 
 static string FormatSize(long bytes) => bytes >= 1024L * 1024 * 1024 ? $"{bytes / (1024d * 1024 * 1024):0.##} GB" : bytes >= 1024 * 1024 ? $"{bytes / (1024d * 1024):0.##} MB" : $"{bytes / 1024d:0.##} KB";

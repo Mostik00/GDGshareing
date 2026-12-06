@@ -23,9 +23,10 @@ The self-contained executable is created at `publish/GDG-Folder-Share.exe`.
 
 1. Place `GDG-Folder-Share.exe` beside the `share` folder.
 2. Put files for students directly inside `share/`.
-3. Run the executable. If Windows Firewall prompts, allow access on the appropriate private network.
-4. Give students the address printed by the app. Their devices must be on the same Wi-Fi or LAN.
-5. Keep the app running while downloads are in progress.
+3. Run the executable and select the network interface students will use. The app shows each active interface and its IPv4 address.
+4. If Windows Firewall prompts, allow access on the appropriate private network.
+5. Give students the address printed by the app. Their devices must be on the same Wi-Fi or LAN as the selected interface.
+6. Keep the app running while downloads are in progress.
 
 Only files directly inside `share/` are listed and downloadable. Other project files are not served. The app listens on TCP port `8080`; Wi-Fi client isolation or network firewall rules can prevent students from connecting.
 
